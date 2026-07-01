@@ -20,6 +20,11 @@ exports.getDeployments = async (req, res, next) => {
 exports.createDeployment = async (req, res, next) => {
     try {
         const { projectId } = req.params;
+        const project = await Project.findById(projectId);
+        if (project && project.status === 'COMPLETED') {
+            return next(new AppError('Cannot upload deployments for a completed project. It is in Read Only Mode.', 403));
+        }
+
         let { 
             build_version, build_number, release_notes, status, deployment_time,
             deployment_url, admin_url, username, password, otp_pin, environment, known_issues, additional_instructions,
@@ -86,6 +91,12 @@ exports.createDeployment = async (req, res, next) => {
 exports.updateDeploymentStatus = async (req, res, next) => {
     try {
         const { id, projectId } = req.params;
+
+        const project = await Project.findById(projectId);
+        if (project && project.status === 'COMPLETED') {
+            return next(new AppError('Cannot update deployments in a completed project. It is in Read Only Mode.', 403));
+        }
+
         const { status } = req.body;
         const updaterId = req.employee ? req.employee.id : req.user.id;
         const updaterRole = req.employee ? req.employee.role : 'ADMIN';

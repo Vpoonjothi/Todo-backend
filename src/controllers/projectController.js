@@ -82,6 +82,12 @@ exports.updateProject = async (req, res, next) => {
         if (req.employee) {
             return next(new AppError('Only admins can update full project details', 403));
         }
+
+        const project = await Project.findById(req.params.id);
+        if (project && project.status === 'COMPLETED') {
+            return next(new AppError('Cannot update a completed project. It is in Read Only Mode.', 403));
+        }
+
         await Project.update(req.params.id, req.body);
         res.status(200).json({
             status: 'success',
@@ -118,6 +124,11 @@ exports.updateProjectStatus = async (req, res, next) => {
         }
 
         const currentStatus = project.status;
+
+        // Prevent modification if already COMPLETED
+        if (currentStatus === 'COMPLETED') {
+            return next(new AppError('Project is completed and in Read Only Mode. Status cannot be changed.', 403));
+        }
 
         // Lifecycle enforcement
         let isValid = false;
@@ -209,6 +220,11 @@ exports.deleteProject = async (req, res, next) => {
     try {
         if (req.employee) {
             return next(new AppError('Only admins can delete projects', 403));
+        }
+
+        const project = await Project.findById(req.params.id);
+        if (project && project.status === 'COMPLETED') {
+            return next(new AppError('Cannot delete a completed project. It is preserved for audit purposes.', 403));
         }
         
         const deleted = await Project.delete(req.params.id);

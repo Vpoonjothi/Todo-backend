@@ -14,9 +14,11 @@ class Bug {
     static async getAllByProject(projectId) {
         const sql = `
             SELECT b.*, 
-                   a.name AS assigned_to_name,
+                   COALESCE(a.name, pa.name) AS assigned_to_name,
                    r.name AS reporter_name
             FROM bugs b
+            LEFT JOIN projects p ON b.project_id = p.id
+            LEFT JOIN employees pa ON p.employee_id = pa.id
             LEFT JOIN employees a ON b.assigned_to = a.id
             LEFT JOIN employees r ON b.reporter_id = r.id
             WHERE b.project_id = ? AND b.is_deleted = FALSE
@@ -29,9 +31,11 @@ class Bug {
     static async getById(id) {
         const sql = `
             SELECT b.*, 
-                   a.name AS assigned_to_name,
+                   COALESCE(a.name, pa.name) AS assigned_to_name,
                    r.name AS reporter_name
             FROM bugs b
+            LEFT JOIN projects p ON b.project_id = p.id
+            LEFT JOIN employees pa ON p.employee_id = pa.id
             LEFT JOIN employees a ON b.assigned_to = a.id
             LEFT JOIN employees r ON b.reporter_id = r.id
             WHERE b.id = ? AND b.is_deleted = FALSE

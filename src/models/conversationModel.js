@@ -3,7 +3,7 @@ const db = require('../config/db');
 class Conversation {
     static async create({ project_id, user_id, user_role, message }) {
         const sql = `
-            INSERT INTO project_conversations (project_id, user_id, user_role, message)
+            INSERT INTO project_conversations (project_id, sender_id, sender_role, message)
             VALUES (?, ?, ?, ?)
         `;
         const [result] = await db.execute(sql, [project_id, user_id, user_role, message]);
@@ -22,10 +22,10 @@ class Conversation {
     static async getByProjectId(project_id) {
         const sql = `
             SELECT pc.*, 
-                   COALESCE(e.name, u.name) as sender_name
+                   COALESCE(e.name, u.full_name) as sender_name
             FROM project_conversations pc
-            LEFT JOIN employees e ON pc.user_id = e.id AND pc.user_role IN ('DEVELOPER', 'TESTER', 'EMPLOYEE')
-            LEFT JOIN users u ON pc.user_id = u.id AND pc.user_role = 'ADMIN'
+            LEFT JOIN employees e ON pc.sender_id = e.id AND pc.sender_role IN ('DEVELOPER', 'TESTER', 'EMPLOYEE')
+            LEFT JOIN users u ON pc.sender_id = u.id AND pc.sender_role = 'ADMIN'
             WHERE pc.project_id = ?
             ORDER BY pc.created_at ASC
         `;

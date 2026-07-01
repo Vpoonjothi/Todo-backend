@@ -11,6 +11,11 @@ const exceljs = require('exceljs'); // Or can build CSV manually to avoid new de
 exports.createBug = async (req, res, next) => {
     try {
         const { projectId } = req.params;
+        const project = await Project.findById(projectId);
+        if (project && project.status === 'COMPLETED') {
+            return next(new AppError('Cannot create bugs for a completed project. It is in Read Only Mode.', 403));
+        }
+
         const reporterId = req.employee ? req.employee.id : req.user.id;
         const { title, description, module, screen, expected_result, actual_result, steps_to_reproduce, priority, severity, assigned_to } = req.body;
 
@@ -41,7 +46,7 @@ exports.createBug = async (req, res, next) => {
         }
 
         // Notify Developer
-        const project = await Project.findById(projectId);
+        // Notify Developer
         
         if (assigned_to || (project && project.employee_id)) {
             await Notification.create({
@@ -98,6 +103,12 @@ exports.getBugDetails = async (req, res, next) => {
 exports.updateBugStatus = async (req, res, next) => {
     try {
         const { id, projectId } = req.params;
+        
+        const project = await Project.findById(projectId);
+        if (project && project.status === 'COMPLETED') {
+            return next(new AppError('Cannot update bugs in a completed project. It is in Read Only Mode.', 403));
+        }
+
         const { status, comment } = req.body;
         const userId = req.employee ? req.employee.id : req.user.id;
         const userRole = req.employee ? req.employee.role : 'ADMIN';
@@ -178,6 +189,12 @@ exports.updateBugStatus = async (req, res, next) => {
 exports.addComment = async (req, res, next) => {
     try {
         const { id, projectId } = req.params;
+
+        const project = await Project.findById(projectId);
+        if (project && project.status === 'COMPLETED') {
+            return next(new AppError('Cannot add comments to a completed project. It is in Read Only Mode.', 403));
+        }
+
         const { comment } = req.body;
         const userId = req.employee ? req.employee.id : req.user.id;
         const userRole = req.employee ? req.employee.role : 'ADMIN';
@@ -265,6 +282,13 @@ exports.exportBugs = async (req, res, next) => {
 exports.importBugs = async (req, res, next) => {
     try {
         const { projectId } = req.params;
+        
+        const ProjectModel = require('../models/projectModel');
+        const project = await ProjectModel.findById(projectId);
+        if (project && project.status === 'COMPLETED') {
+            return next(new AppError('Cannot import bugs into a completed project. It is in Read Only Mode.', 403));
+        }
+
         const reporterId = req.employee ? req.employee.id : req.user.id;
         const role = req.employee ? req.employee.role : 'ADMIN';
 
